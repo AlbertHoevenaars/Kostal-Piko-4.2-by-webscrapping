@@ -179,8 +179,8 @@ const char kostalpiko_connected[]            PROGMEM = "KOSTALPIKO_CONNECTED";
 //
 // values for OTA credentials
 //
-const char webpage_otasettings[]            PROGMEM = "/otamanager.html"; 
-const char otamanager_update[]              PROGMEM = "/otamanger_update";
+const char webpage_otasettings[]             PROGMEM = "/otamanager.html"; 
+const char otamanager_update[]               PROGMEM = "/otamanger_update";
 //
 const char wm_ota_password[]                 PROGMEM = "OTA_PASSWORD"; 
 const char filename_ota_password[]           PROGMEM = "/ota_password.txt";
@@ -192,9 +192,9 @@ const char webpage_reset[]                   PROGMEM = "/reset.html";
 //
 // read csv files
 //
-const char text_csv[]                         PROGMEM = "text/csv";
-const char invalid_csv_index[]                PROGMEM = "Invalid CSV index";
-const char data_block_not_in_use[]            PROGMEM = "Data block not in use";
-const char invalid_date_in_header[]           PROGMEM = "Invalid date in header";
+const char text_csv[]                        PROGMEM = "text/csv";
+const char invalid_csv_index[]               PROGMEM = "Invalid CSV index";
+const char data_block_not_in_use[]           PROGMEM = "Data block not in use";
+const char invalid_date_in_header[]          PROGMEM = "Invalid date in header";
 
 

@@ -51,9 +51,9 @@ JSONChunkedResponse::JSONChunkedResponse(int jsonIndex)
     }
 
     // Build attachment filename
-    char filename[42];
-    int written = snprintf(filename, sizeof(filename),
-                           (str_wifi_hostname + "_%04d-%02d-%02d.json").c_str(),
+    char filename[64];
+    int written = snprintf(filename, sizeof(filename), "%s_%04d-%02d-%02d.json",
+            str_wifi_hostname.c_str(),
                            headers[jsonIndex].datablock_year,
                            headers[jsonIndex].datablock_month,
                            headers[jsonIndex].datablock_date);
@@ -295,9 +295,11 @@ bool JSONChunkedResponse::generateFirstPart() {
     }
 
     // Build the comma/newline prefix
+    // Add comma before sample (except first one)
     const char *prefix = _firstSample ? "    " : ",\n    ";
     _firstSample = false;
 
+    // Format JSON object for this sample
     int len = snprintf(_line, sizeof(_line),
         "%s{\n"
         "      \"time\": \"%02d:%02d\",\n"

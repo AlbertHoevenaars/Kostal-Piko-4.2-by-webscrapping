@@ -7,7 +7,6 @@
 #include <ESP8266WiFi.h>
 #include <Ticker.h>
 #include <AsyncMqttClient.h>
-//#include <HTTPClient.h>
 
 #include "mqtt.h"
 #include "kostal_piko.h"
@@ -22,7 +21,7 @@ bool mqtt_ok = false;
 const char* MQTT_ID    = "KostalPiko";    // unique client ID
 // --- MQTT topic base — all values published under this prefix ---
 // e.g. solar/piko/ac/power, solar/piko/string1/voltage, etc.
-const char* TOPIC_BASE = "solar/piko";
+const char* TOPIC_BASE = "/mqtt_status";
 
 // KostalPiko MQTT Topics
 
@@ -48,33 +47,45 @@ const char *MQTT_PUB_base_total_energy      = "/sensor/base_Total_Energy/state";
 const char *MQTT_PUB_out_total_energy       = "/sensor/out_Total_Energy/state";
 const char *MQTT_PUB_out_daily_energy       = "/sensor/out_Daily_Energy/state";
 
-
 AsyncMqttClient mqttClient;
 Ticker mqttReconnectTimer;
 
+volatile uint32_t mqttDisconnectCount = 0;
+volatile int      mqttLastReason = -1;
+volatile uint32_t mqttLastDisconnectMs = 0;
 
-//WiFiEventHandler wifiConnectHandler;
-//WiFiEventHandler wifiDisconnectHandler;
-//Ticker wifiReconnectTimer;
+bool mqtt_debug = false;
 
-
+//
+// From ClaudeAI
+//
 void connectToMqtt() {
+   if (!WiFi.isConnected()) {                 // WiFi not up yet: try again later
+      mqttReconnectTimer.once(5, connectToMqtt);
+      return;
+   }
    printf("Connecting to MQTT...\n");
    mqttClient.connect();
 }
 
 void onMqttConnect(bool sessionPresent) {
-   printf("Connected to MQTT.");
-   printf("Session present: %d\n", sessionPresent);
+
+   printf("Connected to MQTT. Session present: %d\n", sessionPresent);
+   mqtt_ok = true;
+   
+   String t = str_wifi_hostname + TOPIC_BASE;
+   mqttClient.publish(t.c_str(), 1, true, "KostalPiko online");
 }
 
 void onMqttDisconnect(AsyncMqttClientDisconnectReason reason) {
-   printf("Disconnected from MQTT.\n");
-
-   if (WiFi.isConnected()) {
-      mqttReconnectTimer.once(2, connectToMqtt);
-   }
+   mqttDisconnectCount++;
+   mqttLastReason = (int)reason;
+   mqttLastDisconnectMs = millis();
+   mqtt_ok = false;
+   Serial.printf("MQTT disconnected, reason %d, heap %u\n", (int)reason, ESP.getFreeHeap());
+   mqttReconnectTimer.once(5, connectToMqtt);   // always retry
 }
+
 
 void onMqttSubscribe(uint16_t packetId, uint8_t qos) {
    printf("Subscribe acknowledged.\n");
@@ -88,33 +99,19 @@ void onMqttUnsubscribe(uint16_t packetId) {
    printf("  packetId: %d\n", packetId);
 }
 
-/*
-// --- MQTT reconnect (non-blocking retry) ---
-bool mqttReconnect() {
-    if (mqttClient.connected()) return true;
 
-    Serial.print("MQTT connecting...");
-    bool ok = (strlen(file_mqtt_user.c_str()) > 0)
-        ? mqttClient.connect(MQTT_ID, file_mqtt_user.c_str(), file_mqtt_password.c_str())
-        : mqttClient.connect(MQTT_ID);
-
-    if (ok) {
-        Serial.println("connected");
-        // Publish online status
-        char topic[80];
-        snprintf(topic, sizeof(topic), "%s/status", TOPIC_BASE);
-        mqttClient.publish(topic, "online", true);
-    } else {
-        Serial.printf("failed (rc=%d), retry in 5s\n", mqtt.state());
-        delay(5000);
-    }
-    return ok;
+void print_mqtt_status() {
+   Serial.printf("up=%lus mqtt=%d ok=%d disc=%lu lastReason=%d WiFi=%d RSSI=%d heap=%u maxblk=%u\n",
+      millis()/1000, mqttClient.connected(), mqtt_ok,
+      (unsigned long)mqttDisconnectCount, mqttLastReason,
+      WiFi.status(), WiFi.RSSI(), ESP.getFreeHeap(), ESP.getMaxFreeBlockSize());
 }
-*/
+
+
 
 void onMqttMessage(char* topic, char* payload, AsyncMqttClientMessageProperties properties, size_t len, size_t index, size_t total) {
    printf("Publish received.\n");
-   printf("  topic: ", topic);
+   printf("  topic: %s\n", topic);
    printf("  qos: ");
    Serial.println(properties.qos);
    printf("  dup: ");
@@ -130,157 +127,102 @@ void onMqttMessage(char* topic, char* payload, AsyncMqttClientMessageProperties 
 }
 
 void onMqttPublish(uint16_t packetId) {
-  //printf("Publish acknowledged.\n");
-  //printf("  packetId: %d\n", packetId);
+//  printf("Publish acknowledged.\n");
+//  printf("  packetId: %d\n", packetId);
 
 }
 
+// The MQTT library only stores a pointer to the will topic, so the text must stay alive.
+static String will_topic;
+
 bool setup_mqtt() {
 
+   mqttClient.setClientId(str_wifi_hostname.c_str());
    // Credentials must be defined before the OnConnect
    // If your broker requires authentication (username and password), set them below
    mqttClient.setCredentials(file_mqtt_user.c_str(), file_mqtt_password.c_str());
    //
    mqttClient.onConnect(onMqttConnect);             // set callback functions
    mqttClient.onDisconnect(onMqttDisconnect);
+   will_topic = str_wifi_hostname + TOPIC_BASE;
+   mqttClient.setWill(will_topic.c_str(), 1, true, "KostalPiko offline");
    mqttClient.onSubscribe(onMqttSubscribe);
    mqttClient.onUnsubscribe(onMqttUnsubscribe);
    mqttClient.onMessage(onMqttMessage);
    mqttClient.onPublish(onMqttPublish);
    //
-   mqttClient.setKeepAlive(120);
+   mqttClient.setKeepAlive(120);   // 120 seconds
    //    
-   IPAddress ip;
-   ip.fromString(file_mqtt_host.c_str());
-   
-   mqttClient.setServer(ip, atoi(file_mqtt_port.c_str()));
+   mqttClient.setServer(file_mqtt_host.c_str(), atoi(file_mqtt_port.c_str()));  // IP address or host name
    
    int mqtt_count = 0;
    Serial.println();
    Serial.print("MQTT Connecting.\n");
    
    // Loop until we're reconnected
-   while (!mqttClient.connected() && (mqtt_count < 15)) {
-      printf(".");
-      delay (1500);                         // 1.5 second delay
+
       mqttClient.connect();                 // try to make a connection
-      mqtt_count++;                         // 10 loops max
-   }   
+  
    printf("\n");
    
-   if (mqtt_count == 15){                     // no success 
-//     Serial.print(mqttClient.state());
-     mqtt_ok= false;
-   }
-   else {                                      // success
+                                     // success
       if (mqttClient.connected()) {
          printf("Connected to MQTT\n");
          // Subscribe
-//         mqttClient.subscribe("kostalpiko");
+
          mqtt_ok = true;
       } 
       else {
-         mqtt_ok= false;
+         mqtt_ok = false;
       }
-   }
+
    return mqtt_ok;
 }  
 
 //
-// Publish some electrical values to MQTT
+// Generated via ClaudeAI
 //
-void publish_mqtt() {
-        
-    if (mqttClient.connected()){
-    //  printf("mqtt connected.\n"); 
-    }
-    else {
-      printf("mqtt not connected.\n");
-      mqttClient.connect();
-      printf("mqtt reconnected\n");
-    }
-
-   if (mqttClient.connected()){  // only if reconnected
- 
-      uint16_t packetIdPub16 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_status).c_str(), 1, true, char_status);                            
-   //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_LineFreq, packetIdPub2);
-   //  printf("Message: %.2f \n", hum);
-   
-      uint16_t packetIdPub17 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_kostalpiko_code).c_str(), 1, true, char_kostalpiko_code);                            
-   //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_LineFreq, packetIdPub2);
-   //  printf("Message: %.2f \n", hum);
-   
-      uint16_t packetIdPub1 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_Current_power).c_str(), 1, true, char_current_power); 
-//     printf("Publishing on topic %s at QoS 1, packetId: %i \n", FPSTR(string_actual_power_w), packetIdPub1);
-     //printf("Message: %.2f \n", temp);
-  
-      uint16_t packetIdPub2 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_Total_energy).c_str(), 1, true, char_total_energy);                            
-   //  printf("Publishing on topic %s at QoS 1, packetId %i: ", FPSTR(string_total_energy_kwh), packetIdPub2);
-   //  printf("Message: %.2f \n", hum);
-  
-      uint16_t packetIdPub3 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_Daily_energy).c_str(), 1, true, char_out_daily_energy);                            
-   //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_Active_Power_W, packetIdPub2);
-   //  printf("Message: %.2f \n", hum);
-  
-      uint16_t packetIdPub4 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_String1_voltage).c_str(), 1, true, char_string1_voltage);                            
-   //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_Energy_kWh, packetIdPub2);
-   //  printf("Message: %.2f \n", hum);
-  
-      uint16_t packetIdPub5 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_String1_current).c_str(), 1, true, char_string1_current);                            
-   //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_Powerfactor, packetIdPub2);
-   //  printf("Message: %.2f \n", hum);
-  
-      uint16_t packetIdPub6 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_String2_voltage).c_str(), 1, true, char_string2_voltage);                            
-   //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_Energy_kWh, packetIdPub2);
-   //  printf("Message: %.2f \n", hum);
-  
-      uint16_t packetIdPub7 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_String2_current).c_str(), 1, true, char_string2_current);                            
-   //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_Powerfactor, packetIdPub2);
-   //  printf("Message: %.2f \n", hum);
-
-      uint16_t packetIdPub8 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_String3_voltage).c_str(), 1, true, char_string3_voltage);                            
-   //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_Energy_kWh, packetIdPub2);
-   //  printf("Message: %.2f \n", hum);
-  
-      uint16_t packetIdPub9 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_String3_current).c_str(), 1, true, char_string3_current);                            
-   //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_Powerfactor, packetIdPub2);
-   //  printf("Message: %.2f \n", hum);
-
-      uint16_t packetIdPub10 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_L1_output_voltage).c_str(), 1, true, char_L1_output_voltage);                            
-   //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_Energy_kVA, packetIdPub2);
-   //  printf("Message: %.2f \n", hum);
-  
-      uint16_t packetIdPub11 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_L1_output_power).c_str(), 1, true, char_L1_output_power);  
-     //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_ReactiveEnergy_kVAR, packetIdPub2);
-     //  printf("Message: %.2f \n", hum);
-  
-      uint16_t packetIdPub12 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_L2_output_voltage).c_str(), 1, true, char_L2_output_voltage);                            
-   //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_Energy_kVA, packetIdPub2);
-   //  printf("Message: %.2f \n", hum);
-  
-      uint16_t packetIdPub13 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_L2_output_power).c_str(), 1, true, char_L2_output_power);  
-     //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_ReactiveEnergy_kVAR, packetIdPub2);
-     //  printf("Message: %.2f \n", hum);
-  
-      uint16_t packetIdPub14 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_L3_output_voltage).c_str(), 1, true, char_L3_output_voltage);                            
-   //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_Energy_kVA, packetIdPub2);
-   //  printf("Message: %.2f \n", hum);
-  
-      uint16_t packetIdPub15 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_L3_output_power).c_str(), 1, true, char_L3_output_power);  
-     //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_ReactiveEnergy_kVAR, packetIdPub2);
-     //  printf("Message: %.2f \n", hum);
-
-//      uint16_t packetIdPub18 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_base_total_energy).c_str(), 1, true, char_base_total_energy);  
-     //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_ReactiveEnergy_kVAR, packetIdPub2);
-     //  printf("Message: %.2f \n", hum);
-  
-//      uint16_t packetIdPub19 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_out_total_energy).c_str(), 1, true, char_out_total_energy);                            
-   //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_Energy_kVA, packetIdPub2);
-   //  printf("Message: %.2f \n", hum);
-  
-//      uint16_t packetIdPub20 = mqttClient.publish((str_wifi_hostname + MQTT_PUB_out_daily_energy).c_str(), 1, true, char_out_daily_energy);  
-     //  printf("Publishing on topic %s at QoS 1, packetId %i: ", MQTT_PUB_ReactiveEnergy_kVAR, packetIdPub2);
-     //  printf("Message: %.2f \n", hum);
-
+static void pub(const char* suffix, const char* value) {
+   String topic = str_wifi_hostname + suffix;
+   if (mqttClient.publish(topic.c_str(), 0, true, value) == 0) {                      // 0 = QoS
+      printf("publish FAILED: %s (heap %u)\n", topic.c_str(), ESP.getFreeHeap());
    }
 }
+
+//
+// Publish values to MQTT
+//
+void publish_mqtt() {
+  
+  
+   
+   if (!mqttClient.connected()) {
+      printf("mqtt not connected, skipping publish\n");
+      mqtt_ok = false;
+      if (!mqttReconnectTimer.active()) {
+         mqttReconnectTimer.once(1, connectToMqtt);
+      }
+      return;
+   }
+   mqtt_ok = true;
+
+   pub(MQTT_PUB_status,           char_status);
+   pub(MQTT_PUB_kostalpiko_code,  char_kostalpiko_code);
+   pub(MQTT_PUB_Current_power,    char_current_power);
+   pub(MQTT_PUB_Total_energy,     char_total_energy);
+   pub(MQTT_PUB_Daily_energy,     char_out_daily_energy);
+   pub(MQTT_PUB_String1_voltage,  char_string1_voltage);
+   pub(MQTT_PUB_String1_current,  char_string1_current);
+   pub(MQTT_PUB_String2_voltage,  char_string2_voltage);
+   pub(MQTT_PUB_String2_current,  char_string2_current);
+   pub(MQTT_PUB_String3_voltage,  char_string3_voltage);
+   pub(MQTT_PUB_String3_current,  char_string3_current);
+   pub(MQTT_PUB_L1_output_voltage, char_L1_output_voltage);
+   pub(MQTT_PUB_L1_output_power,   char_L1_output_power);
+   pub(MQTT_PUB_L2_output_voltage, char_L2_output_voltage);
+   pub(MQTT_PUB_L2_output_power,   char_L2_output_power);
+   pub(MQTT_PUB_L3_output_voltage, char_L3_output_voltage);
+   pub(MQTT_PUB_L3_output_power,   char_L3_output_power);
+}
+
+

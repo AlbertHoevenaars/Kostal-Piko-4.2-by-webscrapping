@@ -24,7 +24,7 @@ static constexpr int CHUNK_SIZE = SAMPLES_PER_DAY / NUMBER_OF_CHUNKES;
 #define FLASH_USED_FLAG   0xAA
 
 
-//const int electrical_value_size = 32;                    // size of electrical values stored every 15 seconds
+//const int electrical_value_size = 32;                    // size of electrical values stored every 60 seconds
 
 extern bool     datagroup_today_flag;                      // if active datagroup is found
 extern uint8_t  active_datagroup_number;                          // datagroup for today
@@ -54,7 +54,6 @@ struct write_electrical_sample_to {
    uint16_t L3_power;                                                 // write phase 3 power
 };  
 
-//extern int sizeof_write_electrical_samples_to;
 
 //
 // For values read from flash
@@ -79,7 +78,6 @@ struct read_electrical_sample_from {
    uint16_t L3_power;                                                 // write phase 3 power
 };  
 
-//extern int sizeof_write_electrical_samples_from;
 
 extern uint8_t  int_hour_from_flash;  
 extern uint8_t  int_minute_from_flash;
@@ -87,7 +85,7 @@ extern uint16_t int_status_from_flash;
 
 extern uint32_t flash_write_address;
 
-//extern struct read_electrical_sample_from ;
+
 
 extern char chr_hour_from_flash[3];
 extern char chr_minute_from_flash[3];
@@ -109,7 +107,7 @@ extern char chr_l3_voltage_from_flash[6];
 extern char chr_l3_power_from_flash[6];
 
 //-----------------------------------------------
-// defeinition of first data set
+// definition of first data set
 //-----------------------------------------------
 struct header {                                                    // define the struct
    uint8_t  datablock_flags;                                       // holds copies of datablock_active_flags

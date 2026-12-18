@@ -48,9 +48,9 @@ CSVChunkedResponse::CSVChunkedResponse(int csvIndex)
    }
 
    // Build filename safely
-   char filename[42];
-   int written = snprintf(filename, sizeof(filename),
-            (str_wifi_hostname + "_%04d-%02d-%02d.csv").c_str(),
+   char filename[64];
+   int written = snprintf(filename, sizeof(filename), "%s_%04d-%02d-%02d.csv",
+            str_wifi_hostname.c_str(),
             headers[csvIndex].datablock_year,
             headers[csvIndex].datablock_month,
             headers[csvIndex].datablock_date);

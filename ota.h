@@ -17,8 +17,8 @@
   // No authentication by default
   // ArduinoOTA.setPassword((const char *)"123");
 
-//#define ota_password "Rdejg7640$*"
 
 void setup_ota(void);
+void ota_handle(void);      // safe to call always; does nothing if OTA is not enabled
 
 #endif

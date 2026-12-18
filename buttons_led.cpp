@@ -1,8 +1,7 @@
 #include <Arduino.h>
 
 #include "buttons_led.h"
-#include "kostal_piko.h"
-//#include "progmem.h"  
+#include "kostal_piko.h" 
 
 
 bool led_on  = false;
@@ -70,13 +69,11 @@ void IRAM_ATTR timer1ISR() {
  //     sec5_flag  = false;
    } 
    else if (current_button && prev_button){              // button pressed for long time, increment counter
-      printf("*");
       if (active_button_counter != 255){
           active_button_counter = active_button_counter + 1;
       } 
    }      
    else  { 
-      printf("^\n");
       // button released
       //
       // 1 IRQ every 0.05 sec
@@ -85,7 +82,6 @@ void IRAM_ATTR timer1ISR() {
       // 5 seconds means full erase the KostalPiko Readerr.
       if (active_button_counter >= 90){
          sec5_flag = true;      
-         printf("5\n");
       // 5 seconds means complete reset
       active_button_counter = 0;                        // reset counter
       }
@@ -109,7 +105,7 @@ void IRAM_ATTR timer1ISR() {
    //-------------------------------------------------------------
    //
    
-   int led_counter; 
+   static int led_counter = 0;       // must keep its value between interrupts
 
    if (g_led_irq_enable) {
       switch (current_state) {

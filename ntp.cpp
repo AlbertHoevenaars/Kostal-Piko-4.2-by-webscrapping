@@ -120,7 +120,9 @@ void get_ntptime(){
    char char_current_second[3];
   
    //
-   timeClient.update();
+   if (timeClient.update()) {                      // once per hour: re-sync the internal clock
+      setTime(timeClient.getEpochTime());
+   }
  
    // Get local epoch from the timezone-corrected system clock
    time_t localEpoch = CE.toLocal(now());

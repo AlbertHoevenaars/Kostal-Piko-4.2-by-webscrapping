@@ -5,6 +5,7 @@
 */
 
 #include <Arduino.h>
+#include <ESP8266WiFi.h>
 #include <Wire.h> 
 #include <ArduinoOTA.h>
 //
@@ -21,6 +22,7 @@
 #include "json_chunked.h"                 // for reading and formatting json file
 #include "ota.h"
 
+
 const char compile_date[] = __DATE__ " " __TIME__;  // could give "Sep 22 2013 01:19:49";
 
 //bool prev_midnight;
@@ -32,7 +34,6 @@ char c;
 
 static unsigned long current_time = 0;
 
-//
 //
 // Variables will change:
 //int ledState = LOW;  // ledState used to set the LED
@@ -79,6 +80,7 @@ void setup() {
    //
    setup_wifi();                       // create a wifi connection as AP or STA
    setup_webserver();                  // setup all services for web requests
+   setup_ota();                        // start OTA early, so a stuck start-up can still be updated
    if (wifi_type == 0){
       printf("Wifi is not found at all; KostalPiko Reader placed on hold\n");
       drive_led_no_irq(false, false, 2000, 4000, -1) ; // forever
@@ -95,6 +97,7 @@ void setup() {
       // for (int i = 0; i<<10 || ntp_ok; i++){
       while (not ntp_ok){                         // toevoegen max 5 seconden
          ntp_ok = init_ntp();
+         ota_handle();
          if (not ntp_ok) {
             delay (1000);              // retry after 1 second
          }   
@@ -146,9 +149,6 @@ void setup() {
    }      
    yield();
    //
-   setup_ota();
-   //
-   //
    setup_webscraper();    // first read of Kostal-Piko webpage
    //
    // Enable IRQ for button press
@@ -173,11 +173,16 @@ void setup() {
 //
 void loop() {
 
-   ArduinoOTA.handle();
+   ota_handle();
    drive_led_no_irq(false, false, 500, 500, 2) ; // 2 flashes  
    
    while (true) {
       current_time = millis();                 // save the current time, will be used later
+      //Serial.printf("mqtt_ok=%d, WiFi=%d, RSSI=%d, heap=%u\n", mqtt_ok, WiFi.status(), WiFi.RSSI(), ESP.getFreeHeap());
+      //Serial.printf("up=%lus mqtt=%d ok=%d disc=%lu lastReason=%d lastDiscAt=%lus WiFi=%d RSSI=%d heap=%u\n",
+      //millis()/1000, mqttClient.connected(), mqtt_ok, mqttDisconnectCount, mqttLastReason,
+      //mqttLastDisconnectMs/1000, WiFi.status(), WiFi.RSSI(), ESP.getFreeHeap());
+      //print_mqtt_status();
       //
       // Check for software update
       //
@@ -214,7 +219,7 @@ void loop() {
       //
       // do not write values in flash if status of KostalPiko device != MPP
       //
-      if (flash_ok){
+      if (flash_ok && ntp_ok){
          if (not flash_memory_full) {                                // free space
             if (flash_check_current_datablock (current_mday)){       // true if still on correct date
                   flash_write_dataset();                             // write system settings to external flash memory
@@ -234,13 +239,33 @@ void loop() {
       while ((millis() - current_time) < loop_time) { // wait here until loop_time, 15 seconds, is passed
          yield();
          //
-         ArduinoOTA.handle();                        // check OTA action
+         ota_handle();                        // check OTA action
+         //
+         // If WiFi (STA) stays down for 5 minutes, restart
+         //
+         static unsigned long wifi_down_since = 0;
+         if (wifi_type != 3) {
+            if (WiFi.status() != WL_CONNECTED) {
+               if (wifi_down_since == 0) wifi_down_since = millis();
+               if (millis() - wifi_down_since > 300000UL) restart = true;
+            }
+            else {
+               wifi_down_since = 0;
+            }
+         }
          //
          // check if data-group must be erased
          //
          if (erase_flag) {
             flash_erase_datagroup(erase_datagroup_number);
          }
+         //
+         if (erase_chip_flag) {
+            erase_chip_flag = false;
+            delay(1500);            // give the async server time to deliver the redirect and the page
+            flash_erase_chip();     // blocks ~100 s, but the page is already in the browser
+            restart = true;
+         }   
          //
          if (sec5_flag) {
             printf("clear all\n");
@@ -253,7 +278,7 @@ void loop() {
          //
          if (restart){
             printf("restart");
-            delay(1000);
+            delay(500);
             ESP.restart();
          }
       }

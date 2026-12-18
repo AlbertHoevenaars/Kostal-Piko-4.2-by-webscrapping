@@ -43,6 +43,8 @@ char char_out_daily_energy[10] = "0";
 
 bool daily_energy_flag = false;
 
+bool webscraper_debug = false;
+
 //
 //
 //
@@ -60,7 +62,9 @@ void setup_webscraper() {
 //      }
    }   
    else {
-      printf("New KostalPiko values found but MQTT not active\n");
+//      printf("New KostalPiko values found but MQTT not active\n");
+      printf("KostalPiko webpage not available (code %d)\n", kostalpiko_code);
+      data.kostalpiko_code.toCharArray(char_kostalpiko_code, sizeof(char_kostalpiko_code));  // "NOK"
       data.base_totalEnergy = 0;
       data.out_dailyEnergy = 0;
       data.out_totalEnergy = 0;
@@ -72,8 +76,17 @@ void setup_webscraper() {
 //
 void fetch_kostalpiko_webpage() {
 
+   //
+   // From CLaude IP to measure scraping time and free heap
+   //
+   uint32_t t0 = millis();
+   if (webscraper_debug) {
+      printf("scrape start, heap %u, frag %u%%\n", ESP.getFreeHeap(), ESP.getHeapFragmentation());
+   }
+
    HTTPClient http;
    WiFiClient client;
+   http.setTimeout(3000);                                // don't wait 5 s on a slow inverter
 
    http.begin(client, "http://" + file_kostalpiko_ip + "/");
 
@@ -83,8 +96,8 @@ void fetch_kostalpiko_webpage() {
    kostalpiko_code = http.GET();                        // code signals reading of website
 
    if (kostalpiko_code == HTTP_GET_CODE_OK) {
-      parseHTML(http.getString());                      // retrieve values from html
       data.kostalpiko_code = "OK";
+      parseHTML(http.getString());                      // retrieve values from html (sets NOK if unreadable)
    } 
    else {
       printf("HTTP error: %d\n", kostalpiko_code);
@@ -92,6 +105,13 @@ void fetch_kostalpiko_webpage() {
    }
    //
    http.end();
+   //
+   // From CLaude IP to print scraping time and free heap
+   //
+   if (webscraper_debug) {
+      printf("scrape done in %lu ms, heap %u\n", millis() - t0, ESP.getFreeHeap());
+   }
+   
 }
 
 
@@ -150,6 +170,11 @@ void parseHTML(const String& html) {
       data.l3Voltage    = values[11].toInt();
       data.l3Power      = values[12].toInt();
    }
+   else {
+      printf("KostalPiko page could not be read (only %d values found)\n", count);
+      kostalpiko_code = -2;                  // loop will not publish old values
+      data.kostalpiko_code = "NOK";
+   }
    //
    data.status = "undefined";                             // set as unknown
    data.status = extractBetween(html, "supply ", "<");
@@ -191,24 +216,24 @@ void parseHTML(const String& html) {
 //
 void printData(void) {
    
-//   printf("=== PIKO 4.2 ===\n");
-//   printf("AC Power:      %d W\n",     data.currentpower);
-//   printf("Total energy:  %.2f kWh\n", data.totalEnergy);
-//   printf("Daily energy:  %.2f kWh\n", data.dailyEnergy);
-//   printf("Status:        %s\n",       data.status.c_str());
-//   printf("--- PV Strings ---\n");
-//   printf("String 1:      %d V  %.2f A\n", data.str1Voltage, data.str1Current);
-//   printf("String 2:      %d V  %.2f A\n", data.str2Voltage, data.str2Current);
-//   printf("--- AC Phases ---\n");
-//   printf("L1:            %d V  %d W\n", data.l1Voltage, data.l1Power);
-//   printf("L2:            %d V  %d W\n", data.l2Voltage, data.l2Power);
-//   printf("L3:            %d V  %d W\n", data.l3Voltage, data.l3Power);
+   if (webscraper_debug) {
+      printf("=== PIKO 4.2 ===\n");
+      printf("AC Power:      %d W\n",     data.currentpower);
+      printf("Total energy:  %.2f kWh\n", data.totalEnergy);
+      printf("Daily energy:  %.2f kWh\n", data.dailyEnergy);
+      printf("Status:        %s\n",       data.status.c_str());
+      printf("--- PV Strings ---\n");
+      printf("String 1:      %d V  %.2f A\n", data.str1Voltage, data.str1Current);
+      printf("String 2:      %d V  %.2f A\n", data.str2Voltage, data.str2Current);
+      printf("--- AC Phases ---\n");
+      printf("L1:            %d V  %d W\n", data.l1Voltage, data.l1Power);
+      printf("L2:            %d V  %d W\n", data.l2Voltage, data.l2Power);
+      printf("L3:            %d V  %d W\n", data.l3Voltage, data.l3Power);
+   }
    //
    // Convert to strings
    //
    itoa(data.currentpower, char_current_power, 10); //(integer, yourBuffer, base)
-//   printf("currentpower =%d\n", data.currentpower);
-//   printf("char_current_power in webscraper = %s\n", char_current_power);
    dtostrf(data.totalEnergy, 7, 0, char_total_energy);  // float,total_length,remainder, char
    dtostrf(data.dailyEnergy, 7, 2, char_daily_energy);
    //

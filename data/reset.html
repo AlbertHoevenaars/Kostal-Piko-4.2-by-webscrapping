@@ -1,13 +1,13 @@
 <!DOCTYPE HTML>
-
 <html lang="en">
-  <head>
+<head>
     <title>KostalPiko Reset page </title>
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="stylesheet" type="text/css" href="style.css">
     
-    <script type="text/javascript">
+    <script>
     <!-- the script below will take care that at page load the date/time is viewed -->
         
         var xhttp = new XMLHttpRequest();
@@ -25,7 +25,7 @@
   </head>
 
   <body>
-    <!-- --------------------------------------------- -->
+
     <h1>KostalPiko Reset page</h1>
     <h2 id="datetime">Current Date and Time: </h2>
     <br>
@@ -56,8 +56,7 @@
           </td>
           <td>
             <p>
-              <a href="reset_wifi"><button class="button" name="res_wifi" value="01">Reset Wifi</button>
-              </a>
+              <a href="reset_wifi" class="button" onclick="return confirm('Are you sure?');">Reset Wifi </a>
             </p>
           </td>
         </tr>
@@ -72,8 +71,7 @@
           </td>
           <td>
             <p>
-              <a href="reset_mqtt"><button class="button" name="res_mqtt" value="01">Reset MQTT</button>
-              </a>
+              <a href="reset_mqtt" class="button" onclick="return confirm('Are you sure?');">Reset MQTT </a>
             </p>
           </td>
         </tr>
@@ -87,8 +85,7 @@
           </td>
           <td>
             <p>
-              <a href="reset_kostalpiko"><button class="button" name="res_kostalpiko" value="01">Reset KostalPiko</button>
-              </a>
+              <a href="reset_kostalpiko" class="button" onclick="return confirm('Are you sure?');">Reset KostalPiko </a>
             </p>
           </td>
         </tr>
@@ -102,8 +99,7 @@
           </td>
           <td>
             <p>
-              <a href="reset_ota"><button class="button" name="res_ota" value="01">Reset OTA password</button>
-              </a>
+              <a href="reset_ota" class="button" onclick="return confirm('Are you sure?');">Reset OTA password </a>
             </p>
           </td>
         </tr>
@@ -118,8 +114,7 @@
           </td>
           <td>
           <p>
-             <a href="reset_memory"><button class="button" name="res_memory" value="01">Reset Memory</button>
-             </a>
+             <a href="reset_memory" class="button" onclick="return confirm('Are you sure?');">Reset Memory</a>
           </p>
         </td>
       </tr>
@@ -134,8 +129,7 @@
           </td>
           <td > 
             <p>
-              <a href="reset_all"><button class="button" name="res_all" value="01">Reset All</button>
-              </a>
+              <a href="reset_all" class="button" onclick="return confirm('Are you sure?');">Reset All </a>
             </p>
           </td>  
         </tr>
@@ -143,7 +137,7 @@
       </tbody>
     </table>
     
-    <script type="text/javascript">
+    <script>
     
       var value_interval = setInterval(function() {
 
@@ -162,9 +156,7 @@
             
         <!-- button to get back to main page -->
         <p>
-          <a href="/">
-          <button class="button">Back to Main page</button>
-          </a>
+          <a href="/" class="button">Back to Main page </a>
         </p>  
         
    </body>

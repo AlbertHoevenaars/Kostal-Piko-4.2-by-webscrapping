@@ -13,6 +13,12 @@
 #include "ota.h"
 
 
+static bool ota_enabled = false;
+
+void ota_handle(){
+   if (ota_enabled) ArduinoOTA.handle();
+}
+
 void setup_ota(){
    // Port defaults to 8266
 //   ArduinoOTA.setPort(8266);
@@ -21,7 +27,9 @@ void setup_ota(){
 //   ArduinoOTA.setHostname("myesp8266");
    
    // No authentication by default
-   ArduinoOTA.setPassword(file_ota_password.c_str());
+   if (file_ota_password.length() > 0) {            // empty password = OTA without password
+      ArduinoOTA.setPassword(file_ota_password.c_str());
+   }
    
    ArduinoOTA.onStart([]() {
       String type;
@@ -53,6 +61,7 @@ void setup_ota(){
    });
   
    ArduinoOTA.begin();
+   ota_enabled = true;
    Serial.println("OTA Ready");
 //  Serial.print("IP address: ");
 //  Serial.println(WiFi.localIP());

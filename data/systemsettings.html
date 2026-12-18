@@ -1,13 +1,13 @@
 <!DOCTYPE HTML>
-
 <html lang="en">
-  <head>
-    <title>KostalPiko Settings page </title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" href="favicon.png">
-    <link rel="stylesheet" type="text/css" href="style.css">
-    
-    <script type="text/javascript">
+<head>
+   <title>KostalPiko Settings page </title>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <link rel="icon" type="image/png" href="favicon.png">
+   <link rel="stylesheet" type="text/css" href="style.css">
+   
+   <script>
     <!-- the script below will take care that at page load the date/time is viewed -->
         
         var xhttp = new XMLHttpRequest();
@@ -24,8 +24,8 @@
 
   </head>
 
-  <body>
-    <!-- --------------------------------------------- -->
+
+  
     <h1>KostalPiko Settings page</h1>
     <h2 id="datetime">Current Date and Time: </h2>
     <br>
@@ -41,47 +41,41 @@
       
       <tbody>
     
-        <tr>
-          <td>
-            <h3><strong>Network Credentials</strong></h3>
-          </td>
-          <td >
-            <h4>View/Modify the Login, Wifi, MQTT and KostalPiko Credentials. </h4>
-          </td> 
-          <td >
-            <p>
-              <a href="show_network_credentials.html"><button class="button">KostalPiko Reader network Credentials</button>
-              </a>
-            </p>
-          </td>
-        </tr>
-    
-        <tr>
-          <td>
-            <h3><strong>Reset</strong></h3>
-          </td>
-          <td>
-            <h4>Reset Wifi, MQTT, KostalPiko & OTA Credentials </h4>
-            <h4>Also reset full Memory and resetting the KostalPiko Reader.</h4>
-          </td>
-          <td>
-          <p>
-             <a href="reset.html"><button class="button">Reset</button>
-             </a>
-          </p>
-        </td>
+         <tr>
+           <td>
+             <h3><strong>Network Credentials</strong></h3>
+           </td>
+           <td >
+             <h4>View/Modify the Login, Wifi, MQTT and KostalPiko Credentials. </h4>
+           </td> 
+           <td >
+             <p>
+               <a href="show_network_credentials.html" class="button">KostalPiko Reader network Credentials </a>
+             </p>
+           </td>
+         </tr>
+         
+         <tr>
+           <td>
+             <h3><strong>Reset</strong></h3>
+           </td>
+           <td>
+             <h4>Reset Wifi, MQTT, KostalPiko & OTA Credentials </h4>
+             <h4>Also reset full Memory and resetting the KostalPiko Reader.</h4>
+           </td>
+           <td>
+           <p>
+              <a href="reset.html" class="button">Reset </a>
+           </p>
+         </td>
       </tr>
     
       </tbody>
     </table>
     
     <!-- button to go back to main page -->
-    <br><br>
-     <a href="/">
-       <button class="button">Back to Main page</button>
-     </a>
     
-    <script type="text/javascript">
+    <script>
     
       var value_interval = setInterval(function() {
 
@@ -96,6 +90,13 @@
         xhttp.send();                           // send to server
        }, 10000); //10 Seconds update rate 
     </script>
-   </body>
+    
+
+   <body>
+      <!-- button to get back to main page -->
+      <p>
+         <a href="/" class="button">Back to Main page </a>
+      </p>  
+   </body> 
 
 </html>

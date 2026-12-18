@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>KostalPiko OTA Access Manager</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" href="favicon.png">
-    <link rel="stylesheet" type="text/css" href="style.css">
+   <title>KostalPiko OTA Access Manager</title>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <link rel="icon" type="image/png" href="favicon.png">
+      <link rel="stylesheet" type="text/css" href="style.css">
     
-    <script type="text/javascript">
+    <script>
     <!-- the script below will take care that at page load the date/time is viewed -->
         
         var xhttp = new XMLHttpRequest();
@@ -31,49 +32,44 @@
 
     <noscript>You need to enable JavaScript!</noscript>    
 
-    <table class="table_index">
-      <thead>
-        <tr >
-          <td><h1>Item</h1></td>
-          <td><h1>Value</h1></td>
-        </tr>
-      </thead>
+   <div class="form-container">
+   <form action="/otamanager_update" method="POST">
+              
+      <table class="table_index">
+         <thead>
+            <tr >
+               <td><h1>Item</h1></td>
+               <td><h1>Value</h1></td>
+            </tr>
+         </thead>
+        
+         <tbody>
+            <tr>
+              <td>
+                <h3><strong>OTA password:</strong></h3>
+              </td>
+              <td>
+                 <input type="text" id ="ota_password" name="OTA_PASSWORD" placeholder="Password for Arduino OTA" value=%OTA_PASSWORD%>
+              </td>
+            </tr> 
       
-      <tbody>
-
-         <div class="form-container">
-              <form action="/otamanager_update" method="POST">
-
-                  <tr>
-                    <td>
-                      <h3><strong>OTA password:</strong></h3>
-                    </td>
-                    <td>
-                       <input type="text" id ="ota_password" name="OTA_PASSWORD" placeholder="Password for Arduino OTA" value=%OTA_PASSWORD%>
-                    </td>
-                  </tr> 
-
-                  <tr>
-                    <td>
-                       <h3><strong>Submit:</strong></h3>
-                    </td>
-                    <td>
-                      <a href="/ota_update">
-                      <button class="button">Submit changes </button>
-                      </a>
-                    </td>
-                  </tr> 
-             </form>
-         </div>
-      </tbody>
-   </table>
+            <tr>
+              <td>
+                 <h3><strong>Submit:</strong></h3>
+              </td>
+              <td>
+                <button class="button" type="submit">Submit changes</button>
+              </td>
+            </tr> 
+      
+         </tbody>
+      </table>
+   </form>
+   </div>
    
-   <body>
       <!-- button to get back to main page -->
     <p>
-      <a href="/">
-      <button class="button">Back to Main page</button>
-      </a>
+      <a href="/" class="button">Back to Main page </a>
     </p>  
   
    <script> 
@@ -83,7 +79,7 @@
    } 
    </script> 
 
-    <script type="text/javascript">
+    <script>
     
       var value_interval = setInterval(function() {
 

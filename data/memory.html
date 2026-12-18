@@ -1,17 +1,20 @@
 <!DOCTYPE HTML>
-<html>
-  <head>
-    <title>KostalPiko_memory</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" href="favicon.png">
-    <link rel="stylesheet" type="text/css" href="style.css">
-  </head>
+<html lang="en">
+<head>
+   <title>KostalPiko_memory</title>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <link rel="icon" type="image/png" href="favicon.png">
+   <link rel="stylesheet" type="text/css" href="style.css">
+</head>
 
-  <body>
-    <h1>KostalPiko Memory usage</h1>
-    <h2 id="datetime">Current Date and Time: </h2>
-    <br>
+<body>
+   <h1>KostalPiko Memory usage</h1>
+   <h2 id="datetime">Current Date and Time: </h2>
+   <br>
 
+   <noscript>Your browsing experience will be much better with JavaScript enabled!</noscript>
+        
     <table class="table_index">
       <thead>
         <tr>
@@ -23,14 +26,12 @@
         </tr>
       </thead>
       <tbody id="memory-table-body">
-        <noscript>Your browsing experience will be much better with JavaScript enabled!</noscript>
+
       </tbody>
     </table>
 
     <p>
-      <a href="/">
-        <button class="button">Back to Main page</button>
-      </a>
+      <a href="/" class="button">Back to Main page </a>
     </p>
 
     <script>
@@ -49,7 +50,7 @@
               '<td><h4 id="date' + idx + '">' + date + '</h4></td>' +
               '<td><form action="/memory_update" method="GET"><button class="button" name="CSV"    value="' + i + '">Download CSV   </button></form></td>' +
               '<td><form action="/memory_update" method="GET"><button class="button" name="JSON"   value="' + i + '">Download JSON  </button></form></td>' +
-              '<td><form action="/memory_update" method="GET"><button class="button" name="DELETE" value="' + i + '">Delete dataset </button></form></td>' +
+              '<td><form action="/memory_update" method="GET"><button class="button" name="DELETE" value="' + i + '" onclick="return confirm(\'Delete this memory area?\');">Delete dataset </button></form></td>' +
             '</tr>';
         }
         tbody.innerHTML = html;

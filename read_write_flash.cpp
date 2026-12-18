@@ -22,7 +22,7 @@ struct   header headers[datagroup_number];                // used to store flash
 bool     datagroup_today_flag;                             // flag signaling that a datagroup is found for today
 uint8_t  active_datagroup_number= 255;                     // datagroup number for today
 bool     dataset_address_found;                            // signals if free dataset is found
-//uint32_t active_datagroup_address = 0;                   // address of active datagroup
+
 uint32_t dataset_write_address = 0;                        // address where to write a dataset in flash
 uint32_t dataset_read_address  = 0;                        // address where to read a dataset from flash
 
@@ -32,10 +32,8 @@ int8_t   int_delete_value;                                 // needed for erasing
 
 
 struct write_electrical_sample_to     write_electrical_samples_to;        // values written to flash
-//uint8_t sizeof_write_electrical_samples_to = dataset_size;
 
 struct read_electrical_sample_from    read_electrical_samples_from;       // values read from flash
-//uint8_t sizeof_write_electrical_samples_from = dataset_size;
 
 uint8_t int_hour_from_flash;  
 uint8_t int_minute_from_flash;
@@ -326,10 +324,18 @@ bool flash_check_current_datablock (uint8_t current_mday){
 
 
 //-------------------------------------------------------------------
-// Write electrical values to flash memory
+// Write kostalpiko values to flash memory
 // The function is only called if data must be written in flash
 //------------------------------------------------------------------
 void flash_write_dataset () {
+
+   uint32_t group_start = (uint32_t)active_datagroup_number * datagroup_size;
+   
+   if (active_datagroup_number >= datagroup_number ||
+       dataset_write_address < group_start ||
+       dataset_write_address >= group_start + datagroup_size) {
+      return;                                    // never write outside the datagroup of today
+   }
  
    //
    // Store values in struct to have a faster write,struct is written in 1 go
@@ -408,8 +414,7 @@ void flash_read_dataset (uint32_t flash_read_address) {
       itoa(read_electrical_samples_from.current_power,  chr_current_power_from_flash, 10);
       //
       dtostrf(read_electrical_samples_from.total_energy, 8, 0, chr_total_energy_from_flash); // total 8 digits
-//      printf ("read float total.energy = %.2f kWh\n", read_electrical_samples_from.total_energy);   
-//      printf ("read char total.energy = %s kWh\n", chr_total_energy_from_flash);      
+   
       itoa   (read_electrical_samples_from.total_energy, chr_total_energy_from_flash, 10);
       dtostrf(read_electrical_samples_from.daily_energy, 8, 2, chr_daily_energy_from_flash); // total 6 digits and 2 digits behind the "."
       if (read_electrical_samples_from.total_energy == 0) {
@@ -479,11 +484,11 @@ void flash_erase_datagroup(uint32_t erase_datagroup_number) {
    printf("Starting to erase datagroup number = %d\n", erase_datagroup_number);
    //
    uint32_t erase_address = ((erase_datagroup_number * datagroup_size) + (datagroup_size/2));
-//   printf("erase_address %08x\n", erase_address);
+
    flash.eraseBlock64K ((erase_datagroup_number * datagroup_size) + (datagroup_size/2));   // erase last of 2 64k blocks
    yield();
    erase_address = (erase_datagroup_number * datagroup_size);
-//   printf("erase_address %08x\n", erase_address);
+
    flash.eraseBlock64K ((erase_datagroup_number * datagroup_size)                     );   // erase first 64k block
    yield();
    erase_flag = false;           

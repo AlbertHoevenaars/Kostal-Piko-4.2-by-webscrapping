@@ -92,7 +92,7 @@ extern int int_sk_Minute;
 extern bool int_sk_Update;
 
 extern bool restart;
-
+extern bool erase_chip_flag;
 
 //void view_webpage(void);
 String processor_on_off(const String&);

@@ -31,14 +31,16 @@ String file_kostalpiko_password;
 String file_ota_password;
 
 bool littlefs_ok;
-bool debug = false;  // used for printing
+bool littlefs_debug = false;  // used for printing
 
 //----------------------------------------------------
 // Read File from LittleFS
 //----------------------------------------------------
 String readFile(fs::FS &fs, const char * path){
   
-   printf("Reading file: %s\r\n", path);
+   if (littlefs_debug) {
+      printf("Reading file: %s\r\n", path);
+   }
    
    File file = fs.open(path,"r");
    if(!file || file.isDirectory()){
@@ -48,7 +50,7 @@ String readFile(fs::FS &fs, const char * path){
    //
    String fileContent;
    while(file.available()){
-      fileContent = file.readStringUntil('\n');
+      fileContent = file.readStringUntil('\r');    // Carrige return instead of LF = '\n'
       break;     
    }
    file.close();
@@ -59,27 +61,36 @@ String readFile(fs::FS &fs, const char * path){
 // Write file to LittleFS
 //----------------------------------------------------
 void writeFile(fs::FS &fs, const char * path, const char * message){
-//  printf("Writing file: %s\r\n", path);
+   
+   if (littlefs_debug) {
+      printf("Writing file: %s\r\n", path);
+   }
 
    File file = fs.open(path,"w");
    if(!file){
-//     printf("- failed to open file for writing\n");
+      printf("- failed to open file for writing\n");
       return;
    }
-//   printf("%s\n", message);
+   if (littlefs_debug) {
+      printf("%s\n", message);
+   }   
    if (strlen(message) == 0) {
       file.close(); 
 //     printf("message length = %d\n", strlen(message));
 //     printf("- file cleared\n");
    }
    else {
-      if(file.print(message)){
-        printf("- file written\n");
+      if(file.println(message)){                    // print message with CR
+         if (littlefs_debug) { 
+            printf("- file written\n");
+         }   
       } else {
         printf("- write failed\n");
       }
+      file.close(); 
    }
 }
+
 
 //----------------------------------------------------
 // Check if littefs exists and file can be read
@@ -116,7 +127,7 @@ void read_login_files(void) {
    file_login_user        = readFile(LittleFS, "/login_user.txt");
    file_login_password    = readFile(LittleFS, "/login_password.txt");
    //
-   if (debug) {
+   if (littlefs_debug) {
       printf("Content of file_login_user = '%s'\n", file_login_user.c_str());
       printf("Content of file_login_password = '%s'\n", file_login_password.c_str());
    }
@@ -138,7 +149,7 @@ void read_wifi_files(void) {
    file_wifi_dns2         = readFile(LittleFS, "/wifi_dns2.txt");
    file_wifi_networkname  = readFile(LittleFS, "/wifi_networkname.txt");
    //
-   if (debug) {
+   if (littlefs_debug) {
       printf("Content of file_wifi_ssid = '%s'\n", file_wifi_ssid.c_str());
       printf("Content of file_wifi_password = '%s'\n", file_wifi_password.c_str());
       printf("Content of file_wifi_ip = '%s'\n", file_wifi_ip.c_str());
@@ -158,54 +169,51 @@ void read_mqtt_files(void) {
    //
    // read files with MQTT credentials
    //
-
-   File mqtt_host_file = LittleFS.open("/mqtt_host.txt", "r");              // open for read
+   File mqtt_host_file = LittleFS.open("/mqtt_host.txt", "r");              // open for read 
    if(!mqtt_host_file){
       Serial.println("No Saved Data in mqtt_host!"); 
    }
    else{     
-      file_mqtt_host    = mqtt_host_file.readStringUntil('\n');
+      file_mqtt_host    = mqtt_host_file.readStringUntil('\r');             // read until linefeed
    }
+   mqtt_host_file.close();
    //  
    File mqtt_port_file = LittleFS.open("/mqtt_port.txt", "r");              // open for read
    if(!mqtt_port_file){
       Serial.println("No Saved Data in mqtt_port!"); 
    }
    else{     
-      file_mqtt_port    = mqtt_port_file.readStringUntil('\n');
+      file_mqtt_port    = mqtt_port_file.readStringUntil('\r');
    }
+   mqtt_port_file.close();
    //  
    File mqtt_user_file = LittleFS.open("/mqtt_user.txt", "r");              // open for read
    if(!mqtt_user_file){
       Serial.println("No Saved Data in mqtt_user!"); 
    }
    else{     
-      file_mqtt_user    = mqtt_user_file.readStringUntil('\n');
+      file_mqtt_user    = mqtt_user_file.readStringUntil('\r');
    }
+   mqtt_user_file.close();
    //  
    File mqtt_password_file = LittleFS.open("/mqtt_password.txt", "r");      // open for read
    if(!mqtt_password_file){
       Serial.println("No Saved Data in mqtt_password.txt!"); 
    }
    else{     
-      file_mqtt_password    = mqtt_password_file.readStringUntil('\n');
+      file_mqtt_password    = mqtt_password_file.readStringUntil('\r');
    }   
-   
-   
-   file_mqtt_host     = readFile(LittleFS, "/mqtt_host.txt");
-   file_mqtt_port     = readFile(LittleFS, "/mqtt_port.txt");
-   file_mqtt_user     = readFile(LittleFS, "/mqtt_user.txt");  
-   file_mqtt_password = readFile(LittleFS, "/mqtt_password.txt");
+   mqtt_password_file.close();
    
    //
-   if (debug) {
-      printf("Content of file_mqtt_host = '%s'\n", file_mqtt_host.c_str());
-      printf("Content of file_mqtt_port = '%s'\n", file_mqtt_port.c_str());
-      printf("Content of file_mqtt_user = '%s'\n", file_mqtt_user.c_str());
-      printf("Content of file_mqtt_password = '%s'\n", file_mqtt_password.c_str());
+   if (littlefs_debug) {
+      printf("Content of file_mqtt_host = %s\n", file_mqtt_host.c_str());
+      printf("Content of file_mqtt_port = %s\n", file_mqtt_port.c_str());
+      printf("Content of file_mqtt_user = %s\n", file_mqtt_user.c_str());
+      printf("Content of file_mqtt_password = %s\n", file_mqtt_password.c_str());
    }
    
-   }
+}
   
 
 //---------------------------------------------------- 
@@ -219,7 +227,7 @@ void read_kostalpiko_files(void) {
    file_kostalpiko_user      = readFile(LittleFS, "/kostalpiko_user.txt");
    file_kostalpiko_password  = readFile(LittleFS, "/kostalpiko_password.txt");
    //
-   if (debug) {
+   if (littlefs_debug) {
       printf("Content of file_kostalpiko_ip = '%s'\n", file_kostalpiko_ip.c_str());
       printf("Content of file_kostalpiko_user = '%s'\n", file_kostalpiko_user.c_str());
       printf("Content of file_kostalpiko_password = '%s'\n", file_kostalpiko_password.c_str());
@@ -234,8 +242,8 @@ void read_ota_password(void){
    
    file_ota_password  = readFile(LittleFS, "/ota_password.txt");
    
-   if (debug) {
-     printf("Content of file_ota_password = '%s'\n", file_ota_password.c_str());
+   if (littlefs_debug) {
+      printf("Content of file_ota_password = '%s'\n", file_ota_password.c_str());
    }
    
 }   
@@ -258,7 +266,7 @@ void read_all_files(void){
 //----------------------------------------------------
 void clear_login_files(void){
   
-   char empty[] = "";    // 0 zero's
+   char empty[] = "\r\n";    // 0 zero's
    
    writeFile(LittleFS, "/login_user.txt", empty);
    writeFile(LittleFS, "/login_password.txt", empty);
@@ -270,17 +278,16 @@ void clear_login_files(void){
 //----------------------------------------------------  
 void clear_wifi_files(void){   
   
-   char empty[] = "";    // 0 zero's
-   char empty1[] = "\r\n";             // give faster readback
+   char empty[] = "\r\n";    // 0 zero's
    //
    writeFile(LittleFS, "/wifi_ssid.txt", empty);
    writeFile(LittleFS, "/wifi_password.txt", empty);
    writeFile(LittleFS, "/wifi_ip.txt", empty);
-   writeFile(LittleFS, "/wifi_subnet.txt", empty1);
-   writeFile(LittleFS, "/wifi_gateway.txt", empty1);
-   writeFile(LittleFS, "/wifi_dns1.txt", empty1);
-   writeFile(LittleFS, "/wifi_dns2.txt", empty1);
-   writeFile(LittleFS, "/wifi_networkname.txt", empty1);
+   writeFile(LittleFS, "/wifi_subnet.txt", empty);
+   writeFile(LittleFS, "/wifi_gateway.txt", empty);
+   writeFile(LittleFS, "/wifi_dns1.txt", empty);
+   writeFile(LittleFS, "/wifi_dns2.txt", empty);
+   writeFile(LittleFS, "/wifi_networkname.txt", empty);
    //
    // restart kostal-piko reader
    restart = true;
@@ -291,13 +298,12 @@ void clear_wifi_files(void){
 //----------------------------------------------------  
 void clear_mqtt_files(void){   
   
-   char empty[] = "";    // 0 zero's
-   char empty1[] = "\r\n";             // give faster readback
+   char empty[] = "\r\n";             // give faster readback
    //
    writeFile(LittleFS, "/mqtt_host.txt", empty);
-   writeFile(LittleFS, "/mqtt_port.txt", empty1);
-   writeFile(LittleFS, "/mqtt_user.txt", empty1);
-   writeFile(LittleFS, "/mqtt_password.txt", empty1);
+   writeFile(LittleFS, "/mqtt_port.txt", empty);
+   writeFile(LittleFS, "/mqtt_user.txt", empty);
+   writeFile(LittleFS, "/mqtt_password.txt", empty);
    //
    // restart kostal-piko reader
    restart = true;
@@ -308,12 +314,12 @@ void clear_mqtt_files(void){
 //----------------------------------------------------  
 void clear_kostalpiko_files(void){   
   
-   char empty[] = "";    // 0 zero's
-   char empty1[] = "\r\n";             // give faster readback
+
+   char empty[] = "\r\n";             // give faster readback
    //
    writeFile(LittleFS, "/kostalpiko_ip.txt", empty);
    writeFile(LittleFS, "/kostalpiko_user.txt", empty);
-   writeFile(LittleFS, "/kostalpiko_password.txt", empty1);
+   writeFile(LittleFS, "/kostalpiko_password.txt", empty);
    //
    // restart kostal-piko reader
    restart = true;
@@ -324,9 +330,9 @@ void clear_kostalpiko_files(void){
 //----------------------------------------------------  
 void clear_ota_files(void){   
   
-   char empty1[] = "\r\n";             // give faster readback
+   char empty[] = "\r\n";             // give faster readback
    //
-   writeFile(LittleFS, "/ota_password.txt", empty1);
+   writeFile(LittleFS, "/ota_password.txt", empty);
    //
    // restart kostal-piko reader
    restart = true;

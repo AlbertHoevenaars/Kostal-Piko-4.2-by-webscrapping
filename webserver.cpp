@@ -30,7 +30,9 @@
 //
 
 bool restart = false;     // restart processor after switch from AP to STA network
+bool erase_chip_flag = false;   // request a full flash chip erase from loop()
 
+bool webserver_debug = true;
 //
 int int_ItemNu;    // pointer in the switchtimes array
 //
@@ -96,17 +98,108 @@ int8_t int_json_value = 0;
 //
 //
 // The procesor will replace PLACEHOLDERS from the webpage (%..%) by values
-// It does this for the Powermeter values webpage
 //
+// A password is "weak" if it is empty or does not contain at least
+// one upper case letter, one lower case letter and one number.
+// (The default "admin" is weak too, because it has no upper case letter and no number.)
+static bool password_is_weak(const String &password) {
+   bool has_upper = false;
+   bool has_lower = false;
+   bool has_digit = false;
+   for (unsigned int i = 0; i < password.length(); i++) {
+      char c = password.charAt(i);
+      if (isupper((unsigned char)c))      has_upper = true;
+      else if (islower((unsigned char)c)) has_lower = true;
+      else if (isdigit((unsigned char)c)) has_digit = true;
+   }
+   return !(has_upper && has_lower && has_digit);
+}
+
 String processor_index(const String &var) {
 //
    //printf("%s\n", var);
    String substring;
    //
-//      printf("last_compile = %s\n", last_compile);
+   if (webserver_debug) {
+//      printf("var: %s\n", var.c_str());
+//      printf("length: %u\n", (unsigned)var.length());
+//      printf("last_compile = %s\n", compile_date);
+   }
+   //
    if(var == FPSTR(last_compile)){ 
       substring = compile_date; 
       return substring;
+   }
+   //
+   // Warnings on the main page for passwords that are not set or too weak.
+   // To check another password, copy one of the two lines and use its file_..._password variable.
+   //
+   if (var == "PASSWORD_WARNING") {
+      String warning;
+      if (password_is_weak(file_login_password)) {
+         warning += "<p class=\"message\">Message: The login password is not set or too weak (use at least 1 upper case letter, 1 lower case letter and 1 number). "
+                    "<a href=\"signin_manager.html\">Change it here</a>.</p>";
+      }
+      if (password_is_weak(file_ota_password)) {
+         warning += "<p class=\"message\">Message: The OTA password is not set or too weak (use at least 1 upper case letter, 1 lower case letter and 1 number). "
+                    "<a href=\"otamanager.html\">Change it here</a>.</p>";
+      }
+      return warning;
+   }
+   //
+   // Limit warning
+   //
+   if (var == "LIMIT_WARNING") {
+      String warning;
+      if (String_limit == "1") {
+         warning += "<p class=\"warning\">Warning: The output of the Powerswitch reached a user defined limit value, Output switched off. "
+                    "<a href=\"set_electrical_limits.html\">Change it here</a>.</p>";
+      }
+      return warning;
+   }
+   //
+   // standby warning
+   //
+   if (var == "STANDBY_WARNING") {
+      String warning;
+      if (bl_standby_active) {
+         warning += "<p class=\"warning\">Warning: The output of the Powerswitch reached the user defined standby values, Output switched off. Press the button shortly to leave standby mode"
+                    "<a href=\"standbykiller.html\">Or change it here</a>.</p>";
+      }
+      return warning;
+   }   
+   //
+   // Temperature error
+   //
+   if (var == "TEMPERATURE_WARNING") {
+      String error;
+      if (bl_HLW_temp_error) {
+         warning += "<p class=\"error\">Error: The temperature of the Powerswitch became too high, Output switched off. Remove the Powerswitch from the mains to reset the error </p>";
+      }
+      return error;
+   }   
+      
+   return String();
+}
+//
+String processor_on_off(const String &var) {
+   //
+   if (webserver_debug) {
+      printf("var: %s\n", var.c_str());
+      printf("length: %u\n", (unsigned)var.length());
+   }
+   // get string from flash
+   //
+   if(var == FPSTR(string_on_off_auto)){        // get string from flash
+      if (web_on_auto_off == on)
+        on_off_state = FPSTR(string_on);         // get string from flash
+      else if (web_on_auto_off == on_auto)
+       on_off_state = FPSTR(string_on_auto);     // get string from flash
+      else if (web_on_auto_off == off_auto)
+       on_off_state = FPSTR(string_off_auto);    // get string from flash
+      else
+       on_off_state = FPSTR(string_off);         // get string from flash
+   return on_off_state;   
    }
    return String();
 }
@@ -117,7 +210,10 @@ String processor_index(const String &var) {
 //
 String processor_value(const String &var) {
 //
-   //printf("%s\n", var);
+   if (webserver_debug) {
+//      printf("var: %s\n", var.c_str());
+//      printf("length: %u\n", (unsigned)var.length());
+   }
    String substring;
    //
 //      printf("char_current_power in webserver = %s\n", char_current_power);
@@ -204,8 +300,10 @@ String processor_memory(const String &var) {
    String substring;
    uint8_t  number;
    //
-  //printf("%s\n", var);
-  //printf("%s\n", var.length());
+   if (webserver_debug) {
+//      printf("var: %s\n", var.c_str());
+//      printf("length: %u\n", (unsigned)var.length());
+   }
 //  printf("var[4] = %d\n",(var[4] - '0'));
 //  printf("var[5] = %d\n",(var[5] - '0'));
 
@@ -214,7 +312,8 @@ String processor_memory(const String &var) {
    //
    if ((var[0] == 'D') && (var[1] == 'A') &&  (var[2] == 'T') && (var[3] == 'E')) {
    // 
-      return (processor_memory_date(number));
+      if (number >= datagroup_number) return String();     // outside the headers array
+         return (processor_memory_date(number));
    } 
    return String();  // in case there is nothing to find here
 }
@@ -278,9 +377,10 @@ String processor_login_wifi_mqtt_manager(const String &var) {
    //
    String substring;
    //
-   //printf("%s\n", var);
-   //printf("%s\n", var.length());
-   //
+   if (webserver_debug) {
+//      printf("var: %s\n", var.c_str());
+//      printf("length: %u\n", (unsigned)var.length());
+   }
    //
    // login_user
    if(var == FPSTR(wm_login_user)) {                 // "LOGIN_USER"
@@ -563,7 +663,7 @@ void setup_webserver() {
    //
    // Route to load favicon.png file
    server.on("/favicon.png", HTTP_GET, [](AsyncWebServerRequest *request) {
-      request->send(LittleFS, FPSTR(favicon_png), FPSTR(text_css));
+      request->send(LittleFS, FPSTR(favicon_png), "image/png");
    });
    //
    // Route to load date & time file
@@ -580,7 +680,7 @@ void setup_webserver() {
    
 
    //------------------------------------------------
-   // Route for powermeter value page -- Full page refresh
+   // Route for KostalPiko value page -- Full page refresh
    //------------------------------------------------
    server.on("/kostalpiko_value.html", HTTP_GET, [](AsyncWebServerRequest *request) {
       if(!request->authenticate(file_login_user.c_str(), file_login_password.c_str())){
@@ -651,7 +751,7 @@ void setup_webserver() {
       else {
          web_login_user = "";
       }
-      printf("Login user set to: %s\n", web_login_user);
+      printf("Login user set to: %s\n", web_login_user.c_str());
       writeFile(LittleFS, "/login_user.txt", web_login_user.c_str());    // Write file to save value
       //
       // login password
@@ -661,11 +761,22 @@ void setup_webserver() {
       else {
          web_login_password = "";
       }
-      printf("Login_Password set to: %s\n", web_login_password);
+      printf("Login_Password set to: %s\n", web_login_password.c_str());
       writeFile(LittleFS, "/login_password.txt", web_login_password.c_str());    // Write file to save value
       // 
+      //request->send(200, "text/plain", "Login changed. ESP will restart");
+      request->redirect("/login_changed");
+      //
       restart = true;
-      request->send(200, "text/plain", "Login changed. ESP will restart");
+
+   });
+   
+   // Page shown after login change (no authentication: credentials just changed)
+   server.on("/login_changed", HTTP_GET, [](AsyncWebServerRequest *request) {
+      if(!request->authenticate(file_login_user.c_str(), file_login_password.c_str())){
+         return request->requestAuthentication();
+      }
+      request->send(LittleFS, "/login_changed.html", "text/html");
    });
    
    
@@ -693,7 +804,7 @@ void setup_webserver() {
       else {
          web_wifi_ssid = "";
       }
-      printf("Wifi_SSID set to: %s\n", web_wifi_ssid);
+      printf("Wifi_SSID set to: %s\n", web_wifi_ssid.c_str());
       writeFile(LittleFS, "/wifi_ssid.txt", web_wifi_ssid.c_str());    // Write file to save value
       //
       // wifi password
@@ -713,7 +824,7 @@ void setup_webserver() {
       else {
          web_wifi_ip = "";
       }
-      printf("Wifi_IP set to: %s\n",web_wifi_ip);
+      printf("Wifi_IP set to: %s\n",web_wifi_ip.c_str());
       writeFile(LittleFS, "/wifi_ip.txt", web_wifi_ip.c_str());     // Write file to save value
       //
       // wifi gateway
@@ -723,7 +834,7 @@ void setup_webserver() {
       else {
          web_wifi_gateway = "";
       }
-      printf("Wifi_Gateway set to: %s\n", web_wifi_gateway);
+      printf("Wifi_Gateway set to: %s\n", web_wifi_gateway.c_str());
       writeFile(LittleFS, "/wifi_gateway.txt", web_wifi_gateway.c_str());     // Write file to save value
       //
       // wifi Subnet
@@ -733,7 +844,7 @@ void setup_webserver() {
       else {
          web_wifi_subnet = "";
       }
-      printf("Wifi_Subnet set to: %s\n", web_wifi_subnet);
+      printf("Wifi_Subnet set to: %s\n", web_wifi_subnet.c_str());
       writeFile(LittleFS, "/wifi_subnet.txt", web_wifi_subnet.c_str());     // Write file to save value
       //
       // wifi dns1
@@ -743,7 +854,7 @@ void setup_webserver() {
       else {
          web_wifi_dns1 = "";
       }
-      printf("Wifi_Primary_DNS set to: %s\n", web_wifi_dns1);
+      printf("Wifi_Primary_DNS set to: %s\n", web_wifi_dns1.c_str());
       writeFile(LittleFS, "/wifi_dns1.txt", web_wifi_dns1.c_str());     // Write file to save value
       //
       // wifi dns2
@@ -753,7 +864,7 @@ void setup_webserver() {
       else {
          web_wifi_dns2 = "";
       }
-      printf("Wifi_Secondary_DNS set to: %s\n", web_wifi_dns2);
+      printf("Wifi_Secondary_DNS set to: %s\n", web_wifi_dns2.c_str());
       writeFile(LittleFS, "/wifi_dns2.txt", web_wifi_dns2.c_str());     // Write file to save value    //
       //
       // wifi networkname
@@ -766,7 +877,11 @@ void setup_webserver() {
       if (strlen (web_wifi_networkname.c_str()) > 30) {                                          // check length of name
          web_wifi_networkname = web_wifi_networkname.substring(0,30);
       }         
-      printf("Wifi_Network_name set to: %s\n", web_wifi_networkname);
+      for (unsigned int i = 0; i < web_wifi_networkname.length(); i++) {      // keep host name safe
+         char c = web_wifi_networkname.charAt(i);
+         if (!isalnum((unsigned char)c) && c != '-') web_wifi_networkname.setCharAt(i, '-');
+      }
+      printf("Wifi_Network_name set to: %s\n", web_wifi_networkname.c_str());
       writeFile(LittleFS, "/wifi_networkname.txt", web_wifi_networkname.c_str());     // Write file to save value    //
       //
       // wifi mac
@@ -776,12 +891,25 @@ void setup_webserver() {
       else {
          web_wifi_mac = "";
       }
-      printf("Wifi_MAC: %s\n", web_wifi_mac);
+      printf("Wifi_MAC: %s\n", web_wifi_mac.c_str());
 //      writeFile(LittleFS, "/wifi_networkname.txt", web_wifi_networkname.c_str());     // Write file to save value    //
       //
+      request->redirect("/wifi_changed");
+
       restart = true;
-      request->send(200, "text/plain", "Network credentials changed. ESP will restart, reconnect to your home network and go to IP address: " + web_wifi_ssid);
+//      request->send(200, "text/plain", "Network credentials changed. ESP will restart, reconnect to your home network and go to IP address: " + web_wifi_ssid);
    });
+      
+   // Page shown after wifi credentials change 
+   server.on("/wifi_changed", HTTP_GET, [](AsyncWebServerRequest *request) {
+      if(!request->authenticate(file_login_user.c_str(), file_login_password.c_str())){
+         return request->requestAuthentication();
+      }
+      request->send(LittleFS, "/wifi_changed.html", "text/html");
+   });
+   
+   
+      
       
    //------------------------------------------------
    // Web settings for MQTT Credentials
@@ -844,12 +972,25 @@ void setup_webserver() {
       else {
          web_mqtt_password = "";
       }
-      printf("MQTT_password set to: %d\n", web_mqtt_password.c_str());
+      printf("MQTT_password set to: %s\n", web_mqtt_password.c_str());
       writeFile(LittleFS, "/mqtt_password.txt", web_mqtt_password.c_str());     // Write file to save value
       //
       //
+//      restart = true;
+//      request->send(200, "text/plain", "MQTT credentials changed. MQTT settings are saved, KostalPiko Reader will restart now!");
+//   });
+      request->redirect("/mqtt_changed");
+
       restart = true;
-      request->send(200, "text/plain", "MQTT credentials changed. MQTT settings are saved, KostalPiko Reader will restart now!");
+//      request->send(200, "text/plain", "Network credentials changed. ESP will restart, reconnect to your home network and go to IP address: " + web_wifi_ssid);
+   });
+      
+   // Page shown after mqtt credentials change 
+   server.on("/mqtt_changed", HTTP_GET, [](AsyncWebServerRequest *request) {
+      if(!request->authenticate(file_login_user.c_str(), file_login_password.c_str())){
+         return request->requestAuthentication();
+      }
+      request->send(LittleFS, "/mqtt_changed.html", "text/html");
    });
 
    // web page for kostalpiko credentials
@@ -896,12 +1037,25 @@ void setup_webserver() {
       else {
          web_kostalpiko_password = "";
       }
-      printf("KostalPiko_password set to: %d\n", web_kostalpiko_password.c_str());
+      printf("KostalPiko_password set to: %s\n", web_kostalpiko_password.c_str());
       writeFile(LittleFS, "/kostalpiko_password.txt", web_kostalpiko_password.c_str());     // Write file to save value
       //
       //
+//     restart = true;
+//      request->send(200, "text/plain", "KostalPiko credentials changed. KostalPiko settings are saved, KostalPiko Reader will restart now!");
+//   });
+      request->redirect("/kostalpiko_changed");
+
       restart = true;
-      request->send(200, "text/plain", "KostalPiko credentials changed. KostalPiko settings are saved, KostalPiko Reader will restart now!");
+//      request->send(200, "text/plain", "Network credentials changed. ESP will restart, reconnect to your home network and go to IP address: " + web_wifi_ssid);
+   });
+      
+   // Page shown kostalpiko credentials change 
+   server.on("/kostalpiko_changed", HTTP_GET, [](AsyncWebServerRequest *request) {
+      if(!request->authenticate(file_login_user.c_str(), file_login_password.c_str())){
+         return request->requestAuthentication();
+      }
+      request->send(LittleFS, "/kostalpiko_changed.html", "text/html");
    });
 
    // web page for OTA credentials
@@ -929,12 +1083,21 @@ void setup_webserver() {
       else {
          web_ota_password = "";
       }
-      printf("OTA password set to: %d\n", web_ota_password);
+      printf("OTA password set to: %s\n", web_ota_password.c_str());
       writeFile(LittleFS, "/ota_password.txt", web_ota_password.c_str());     // Write file to save value
       //
-      //
+//      request->send(200, "text/plain", "OTA password changed. OTA password is saved, KostalPiko Reader will restart now!");
+      request->redirect("/ota_changed");
       restart = true;
-      request->send(200, "text/plain", "OTA password changed. OTA password is saved, KostalPiko Reader will restart now!");
+
+   });
+      
+   // Page shown after ota credentials change
+   server.on("/ota_changed", HTTP_GET, [](AsyncWebServerRequest *request) {
+      if(!request->authenticate(file_login_user.c_str(), file_login_password.c_str())){
+         return request->requestAuthentication();
+      }
+      request->send(LittleFS, "/ota_changed.html", "text/html");
    });
 
 
@@ -954,23 +1117,28 @@ void setup_webserver() {
          return request->requestAuthentication();
       }
       request->send(LittleFS,  FPSTR(webpage_show_network_credentials), FPSTR(text_html), false, processor_login_wifi_mqtt_manager);
-   });
-   //
-   //
+   });\
+   
+   //------------------------------------------------
+   // Toggle passwords
+   //------------------------------------------------
    server.on(toggle_login_password, HTTP_GET, [](AsyncWebServerRequest *request) {
       if(!request->authenticate(file_login_user.c_str(), file_login_password.c_str())){
          return request->requestAuthentication();
       }
       view_login_password = !view_login_password;
-      request->send(LittleFS,  FPSTR(webpage_show_network_credentials), FPSTR(text_html), false, processor_login_wifi_mqtt_manager);
+      request->redirect(String(FPSTR(webpage_show_network_credentials)));
    });
+
+
    //
    server.on(toggle_wifi_password, HTTP_GET, [](AsyncWebServerRequest *request) {
       if(!request->authenticate(file_login_user.c_str(), file_login_password.c_str())){
          return request->requestAuthentication();
       }
       view_wifi_password = !view_wifi_password;
-      request->send(LittleFS, FPSTR(webpage_show_network_credentials), FPSTR(text_html), false, processor_login_wifi_mqtt_manager);
+      //request->send(LittleFS, FPSTR(webpage_show_network_credentials), FPSTR(text_html), false, processor_login_wifi_mqtt_manager);
+      request->redirect(String(FPSTR(webpage_show_network_credentials)));
    });
    //
    server.on(toggle_mqtt_password, HTTP_GET, [](AsyncWebServerRequest *request) {
@@ -978,8 +1146,9 @@ void setup_webserver() {
          return request->requestAuthentication();
       }
       view_mqtt_password = !view_mqtt_password;
-   //  printf("view_mqtt_password = %d\n", view_mqtt_password);
-      request->send(LittleFS, FPSTR(webpage_show_network_credentials), FPSTR(text_html), false, processor_login_wifi_mqtt_manager);
+      //printf("view_mqtt_password = %d\n", view_mqtt_password);
+      //request->send(LittleFS, FPSTR(webpage_show_network_credentials), FPSTR(text_html), false, processor_login_wifi_mqtt_manager);
+      request->redirect(String(FPSTR(webpage_show_network_credentials)));
    });
    //
    server.on(toggle_kostalpiko_password, HTTP_GET, [](AsyncWebServerRequest *request) {
@@ -988,7 +1157,8 @@ void setup_webserver() {
       }
       view_kostalpiko_password = !view_kostalpiko_password;
    //  printf("view_kostalpiko_password = %d\n", view_kostalpiko_password);
-      request->send(LittleFS, FPSTR(webpage_show_network_credentials), FPSTR(text_html), false, processor_login_wifi_mqtt_manager);
+      //request->send(LittleFS, FPSTR(webpage_show_network_credentials), FPSTR(text_html), false, processor_login_wifi_mqtt_manager);
+      request->redirect(String(FPSTR(webpage_show_network_credentials)));
    });
    // OTA password
    server.on(toggle_ota_password, HTTP_GET, [](AsyncWebServerRequest *request) {
@@ -997,12 +1167,13 @@ void setup_webserver() {
       }
       view_ota_password = !view_ota_password;
    //  printf("view_ota_password = %d\n", view_ota_password);
-      request->send(LittleFS, FPSTR(webpage_show_network_credentials), FPSTR(text_html), false, processor_login_wifi_mqtt_manager);
+      //request->send(LittleFS, FPSTR(webpage_show_network_credentials), FPSTR(text_html), false, processor_login_wifi_mqtt_manager);
+      request->redirect(String(FPSTR(webpage_show_network_credentials)));
    });
     
-   //
+   //------------------------------------------------
    // Reset webpage
-   //
+   //------------------------------------------------
    server.on("/reset.html", HTTP_GET, [](AsyncWebServerRequest *request) {
       if(!request->authenticate(file_login_user.c_str(), file_login_password.c_str())){
          return request->requestAuthentication();
@@ -1062,15 +1233,17 @@ void setup_webserver() {
       if(!request->authenticate(file_login_user.c_str(), file_login_password.c_str())){
          return request->requestAuthentication();
       }
-      request->send(200, "text/plain", "Memory device will be erased. Then the KostalPiko Reader will restart. This takes a while");
-//    delay(5000);
-      flash_erase_chip();
-//    request->send(LittleFS, FPSTR(webpage_reset), "text/html");
-      request->send(200, "text/plain", "Memory will be completely erased, KostalPiko reader will restart now!");
-      restart = true;
+      erase_chip_flag = true;                 // erase happens later, in loop()
+      request->redirect("/memory_erase");     // sent as soon as the handler returns
    });
-   //
-   //
+   
+   server.on("/memory_erase", HTTP_GET, [](AsyncWebServerRequest *request) {
+      if(!request->authenticate(file_login_user.c_str(), file_login_password.c_str())){
+         return request->requestAuthentication();
+      }
+      request->send(LittleFS, "/resetting_memory.html", "text/html");
+   });   
+ 
 
    //
    server.on("/reset_all", HTTP_GET, [](AsyncWebServerRequest *request) {
@@ -1078,7 +1251,7 @@ void setup_webserver() {
          return request->requestAuthentication();
       }
       clear_all_files(); 
-      request->send(LittleFS, FPSTR(index_html), "text/html");
+      request->send(LittleFS, FPSTR(index_html), "text/html", false, processor_index);
    });
    //
    // from memory webpage
@@ -1177,12 +1350,20 @@ void setup_webserver() {
    } 
    // 
    //
-   // ===== DELETE DOWNLOAD =====
+   // ===== DELETE =====
    //
    else if (request->hasParam("DELETE")) {  // for HTTP_GET do not end with true
+   
       printf("Delete pressed\n");
+	  
       String str_delete_value = request->getParam("DELETE")->value();
-      int_delete_value = atoi(str_delete_value.c_str());
+      int delete_nr = str_delete_value.toInt();                              // plain int, so no wrap-around
+      //
+      // Validate DELETE index is in valid range (400 = bad request)
+      if (str_delete_value.length() == 0 || delete_nr < 0 || delete_nr >= datagroup_number) {
+         sendErrorResponse(request, 400, "Invalid DELETE value");
+         return;
+      }
 
       //
       // If a data-group must be deleted, 4 blocks of 64 kByte must be erased.
@@ -1191,8 +1372,8 @@ void setup_webserver() {
       // Pointers can only be erased by moving all pointers to the other pointer-area
       // Erase only allowed if the pointer is in use. not allowed if already erased or not in use
       //
-      erase_datagroup_number = int_delete_value;                             // get datagroup number
-      if (headers[int_delete_value].datablock_flags != 0xFF) {                // only erase if in use
+      erase_datagroup_number = delete_nr;                                    // get datagroup number
+      if (headers[delete_nr].datablock_flags != 0xFF) {                // only erase if in use
          erase_flag = true;                                                   // real erase in read_write_flash
       }   
       request->send(LittleFS, FPSTR(webpage_memory), "text/html", false, processor_memory);

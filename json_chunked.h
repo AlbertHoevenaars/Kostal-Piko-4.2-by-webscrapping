@@ -1,4 +1,11 @@
-#pragma once
+// =============================================================================
+// JSONChunkedResponse.h
+// Header file for JSON chunked response class for ESP32/ESP8266 web server
+// Streams JSON data from flash memory without loading entire dataset into RAM
+// =============================================================================
+
+#ifndef _JSON_CHUNKED_H
+#define _JSON_CHUNKED_H
 
 #include "ESPAsyncWebServer.h"
 
@@ -86,3 +93,4 @@ private:
     // Increment _i / _j counters
     void   advance();
 };
+#endif // JSON_CHUNKED_RESPONSE_H

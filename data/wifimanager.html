@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>KostalPiko Reader Wi-Fi Manager</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" href="favicon.png">
-    <link rel="stylesheet" type="text/css" href="style.css">
-    
-    <script type="text/javascript">
+   <title>KostalPiko Reader Wi-Fi Manager</title>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <link rel="icon" type="image/png" href="favicon.png">
+   <link rel="stylesheet" type="text/css" href="style.css">
+   
+   <script>
     <!-- the script below will take care that at page load the date/time is viewed -->
         
         var xhttp = new XMLHttpRequest();
@@ -25,116 +26,112 @@
 
 <body>
 
-    <h1>KostalPiko Wi-Fi Manager</h1>
-    <h2 id="datetime">Current Date and Time: </h2>
-    <br>
+   <h1>KostalPiko Wi-Fi Manager</h1>
+   <h2 id="datetime">Current Date and Time: </h2>
+   <br>
 
-    <noscript>You need to enable JavaScript!</noscript>    
+   <noscript>You need to enable JavaScript!</noscript>    
 
-    <table class="table_index">
-      <thead>
-        <tr >
-          <td><h1>Item</h1></td>
-          <td><h1>Value</h1></td>
-        </tr>
-      </thead>
-      
-      <tbody>
-         <div class="form-container">
-             <form action="/wifimanager_update" method="POST">
-                  <tr>
-                    <td>
-                      <h3><strong>SSID:</strong></h3>
-                    </td>
-                    <td>
-                       <input type="text" id="wifi_ssid" name="WIFI_SSID" placeholder="SSID of your home network" value=%WIFI_SSID%>
-                    </td>
-                  </tr> 
-         
-                  <tr>
-                    <td>
-                       <h3><strong>Password:</strong></h3>
-                    </td>
-                    <td>
-                       <input type="text" id="wifi_password" name="WIFI_PASSWORD" placeholder="Password of your home network" value=%WIFI_PASSWORD%>
-                    </td>
-                  </tr> 
-         
-                  <tr>
-                    <td>
-                       <h3><strong>IP Address:</strong></h3>
-                    </td>
-                    <td>
-                       <input type="text" id ="wifi_ip" name="WIFI_IP" placeholder="Fixed IP address for the Kostal_Piko Reader" value=%WIFI_IP% >
-                    </td>
-                  </tr> 
-         
-                  <tr>
-                    <td>
-                       <h3><strong>Gateway Address:</strong></h3>
-                    </td>
-                    <td>
-                       <input type="text" id ="wifi_gateway" name="WIFI_GATEWAY" placeholder="Mostly the IP address of your router" value=%WIFI_GATWAY%>
-                    </td>
-                  </tr> 
-         
-                  <tr>
-                    <td>
-                       <h3><strong>Subnet:</strong></h3>
-                    </td>
-                    <td>
-                      <input type="text" id ="wifi_subnet" name="WIFI_SUBNET" placeholder="Probably 255.255.255.0" value=%WIFI_SUBNET%>
-                    </td>
-                  </tr> 
-         
-                  <tr>
-                    <td>
-                       <h3><strong>Primary DNS:</strong></h3>
-                    </td>
-                    <td>
-                      <input type="text" id ="wifi_dns1" name="WIFI_DNS1" placeholder="Probably the IP address of your router" value=%WIFI_DNS1%>
-                    </td>
-                  </tr> 
-         
-                  <tr>
-                    <td>
-                       <h3><strong>Secondary DNS:</strong></h3>
-                    </td>
-                    <td>
-                      <input type="text" id ="wifi_dns2" name="WIFI_DNS2" placeholder="In most cases the IP address of your router" value=%WIFI_DNS2%>
-                    </td>
-                  </tr> 
-         
-                  <tr>
-                    <td>
-                       <h3><strong>Network Name:</strong></h3>
-                    </td>
-                    <td>
-                      <input type="text" id ="wifi_networkname" name="WIFI_NETWORKNAME" placeholder="Name on the network for the KostalPiko Reader" value=%WIFI_NETWORKNAME%>
-                    </td>
-                  </tr> 
-         
-                  <tr>
-                    <td>
-                       <h3><strong>Submit:</strong></h3>
-                    </td>
-                    <td>
-                      <a href="/wifimanager_update">
-                      <button class="button">Submit changes </button>
-                      </a>
-                    </td>
-                  </tr> 
-             </form>
-         </div>
-      </tbody>
-   </table>
+   <div class="form-container">
+   <form action="/wifimanager_update" method="POST">
+
+      <table class="table_index">
+         <thead>
+            <tr >
+               <td><h1>Item</h1></td>
+               <td><h1>Value</h1></td>
+            </tr>
+         </thead>
+        
+         <tbody>
+            <tr>
+               <td>
+                  <h3><strong>SSID:</strong></h3>
+               </td>
+               <td>
+                   <input type="text" id="wifi_ssid" name="WIFI_SSID" placeholder="SSID of your home network" value=%WIFI_SSID%>
+               </td>
+            </tr> 
+           
+            <tr>
+               <td>
+                  <h3><strong>Password:</strong></h3>
+               </td>
+               <td>
+                  <input type="text" id="wifi_password" name="WIFI_PASSWORD" placeholder="Password of your home network" value=%WIFI_PASSWORD%>
+               </td>
+            </tr> 
+           
+            <tr>
+               <td>
+                  <h3><strong>IP Address:</strong></h3>
+               </td>
+               <td>
+                  <input type="text" id ="wifi_ip" name="WIFI_IP" placeholder="Fixed IP address for the Kostal_Piko Reader" value=%WIFI_IP% >
+               </td>
+            </tr> 
+           
+            <tr>
+               <td>
+                  <h3><strong>Gateway Address:</strong></h3>
+               </td>
+               <td>
+                  <input type="text" id ="wifi_gateway" name="WIFI_GATEWAY" placeholder="Mostly the IP address of your router" value=%WIFI_GATWAY%>
+               </td>
+            </tr> 
+           
+            <tr>
+               <td>
+                  <h3><strong>Subnet:</strong></h3>
+               </td>
+               <td>
+                  <input type="text" id ="wifi_subnet" name="WIFI_SUBNET" placeholder="Probably 255.255.255.0" value=%WIFI_SUBNET%>
+               </td>
+            </tr> 
+           
+            <tr>
+               <td>
+                  <h3><strong>Primary DNS:</strong></h3>
+               </td>
+               <td>
+                  <input type="text" id ="wifi_dns1" name="WIFI_DNS1" placeholder="Probably the IP address of your router" value=%WIFI_DNS1%>
+               </td>
+            </tr> 
+           
+            <tr>
+               <td>
+                  <h3><strong>Secondary DNS:</strong></h3>
+               </td>
+               <td>
+                  <input type="text" id ="wifi_dns2" name="WIFI_DNS2" placeholder="In most cases the IP address of your router" value=%WIFI_DNS2%>
+               </td>
+            </tr> 
+           
+            <tr>
+               <td>
+                  <h3><strong>Network Name:</strong></h3>
+               </td>
+               <td>
+                  <input type="text" id ="wifi_networkname" name="WIFI_NETWORKNAME" placeholder="Name on the network for the KostalPiko Reader" value=%WIFI_NETWORKNAME%>
+               </td>
+            </tr> 
+           
+            <tr>
+              <td>
+                  <h3><strong>Submit:</strong></h3>
+               </td>
+               <td>
+                  <button class="button" type="submit">Submit changes</button>                  
+               </td>
+            </tr> 
+         </tbody>
+      </table>
+   </form>
+   </div>
    
-   <body>
       <!-- button to get back to main page -->
     <p>
-      <a href="/">
-      <button class="button">Back to Main page</button>
-      </a>
+      <a href="/" class="button">Back to Main page</a>
     </p>  
   
    <script> 
@@ -144,7 +141,7 @@
    } 
    </script> 
 
-    <script type="text/javascript">
+    <script>
     
       var value_interval = setInterval(function() {
 
