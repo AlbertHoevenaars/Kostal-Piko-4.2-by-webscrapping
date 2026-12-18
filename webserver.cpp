@@ -146,63 +146,11 @@ String processor_index(const String &var) {
       }
       return warning;
    }
-   //
-   // Limit warning
-   //
-   if (var == "LIMIT_WARNING") {
-      String warning;
-      if (String_limit == "1") {
-         warning += "<p class=\"warning\">Warning: The output of the Powerswitch reached a user defined limit value, Output switched off. "
-                    "<a href=\"set_electrical_limits.html\">Change it here</a>.</p>";
-      }
-      return warning;
-   }
-   //
-   // standby warning
-   //
-   if (var == "STANDBY_WARNING") {
-      String warning;
-      if (bl_standby_active) {
-         warning += "<p class=\"warning\">Warning: The output of the Powerswitch reached the user defined standby values, Output switched off. Press the button shortly to leave standby mode"
-                    "<a href=\"standbykiller.html\">Or change it here</a>.</p>";
-      }
-      return warning;
-   }   
-   //
-   // Temperature error
-   //
-   if (var == "TEMPERATURE_WARNING") {
-      String error;
-      if (bl_HLW_temp_error) {
-         warning += "<p class=\"error\">Error: The temperature of the Powerswitch became too high, Output switched off. Remove the Powerswitch from the mains to reset the error </p>";
-      }
-      return error;
-   }   
+
       
    return String();
 }
 //
-String processor_on_off(const String &var) {
-   //
-   if (webserver_debug) {
-      printf("var: %s\n", var.c_str());
-      printf("length: %u\n", (unsigned)var.length());
-   }
-   // get string from flash
-   //
-   if(var == FPSTR(string_on_off_auto)){        // get string from flash
-      if (web_on_auto_off == on)
-        on_off_state = FPSTR(string_on);         // get string from flash
-      else if (web_on_auto_off == on_auto)
-       on_off_state = FPSTR(string_on_auto);     // get string from flash
-      else if (web_on_auto_off == off_auto)
-       on_off_state = FPSTR(string_off_auto);    // get string from flash
-      else
-       on_off_state = FPSTR(string_off);         // get string from flash
-   return on_off_state;   
-   }
-   return String();
-}
 
 //
 // The procesor will replace PLACEHOLDERS from the webpage (%..%) by values
